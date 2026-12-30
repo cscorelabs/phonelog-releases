@@ -1,0 +1,25 @@
+name: Publish
+
+# Сборка PhoneLog кладёт APK в ветку incoming/vX.Y.Z.
+# Здесь из неё получается релиз, после чего ветка удаляется.
+on:
+  push:
+    branches: ['incoming/v*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME#incoming/}"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]{1,3}\.[0-9]{1,3}$ ]] || { echo "Непонятная версия"; exit 1; }
+          gh release create "$tag" "phonelog-${tag#v}.apk" \
+            --target master --title "PhoneLog ${tag#v}" --notes-file notes.md --latest
+          git push origin --delete "$GITHUB_REF_NAME"
